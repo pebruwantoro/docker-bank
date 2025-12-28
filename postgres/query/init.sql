@@ -1,0 +1,4 @@
+CREATE DATABASE scm_db;
+CREATE DATABASE inventory_db;
+CREATE DATABASE shared_db;
+CREATE DATABASE finance_db;

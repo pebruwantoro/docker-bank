@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.5-alpine
+    restart: always
+    environment:
+      - POSTGRES_DB=geospatial
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - 5432:5432
+    expose:
+      - 5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - intra-network
+
+volumes:
+  postgres-data:
+    driver: local
+networks:
+  intra-network:
+    name: custom_network
+    driver: bridge

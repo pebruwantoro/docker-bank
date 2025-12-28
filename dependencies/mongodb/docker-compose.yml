@@ -1,0 +1,44 @@
+services:
+  mongo:
+    image: mongo:5.0
+    restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=mongo
+      - MONGO_INITDB_ROOT_PASSWORD=mongo
+    ports:
+      - 27017:27017
+    expose:
+      - 27017
+    volumes:
+      - mongo-data:/data/db
+      - ./.docker/mongo-keyfile:/data/replica.key.devel
+    entrypoint:
+      - bash
+      - -c
+      - |
+          cp /data/replica.key.devel /data/replica.key
+          chmod 400 /data/replica.key
+          chown 999:999 /data/replica.key $$@
+          echo "Waiting for Mongo to start..."
+          mongod --replSet rs0 --bind_ip_all --auth --quiet --logpath /dev/null --keyFile /data/replica.key &
+          until mongosh --eval "db.adminCommand('ping')" >/dev/null 2>&1; do
+            sleep 1
+          done
+          echo "Mongo started, attempting rs.initiate..."
+          mongosh -u $${MONGO_INITDB_ROOT_USERNAME} -p $${MONGO_INITDB_ROOT_PASSWORD} --eval "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [ { _id: 0, host: 'mongo:27017' } ] }) }"
+          wait
+    healthcheck:
+      test: ['CMD', 'mongo', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - intra-network
+
+volumes:
+  mongo-data:
+    driver: local
+networks:
+  intra-network:
+    name: custom_network
+    driver: bridge

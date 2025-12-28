@@ -1,0 +1,25 @@
+services:
+  redis:
+    platform: linux/arm64/v8
+    image: redis:6.2.6-alpine
+    restart: always
+    ports:
+      - 6379:6379
+    expose:
+      - 6379
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - intra-network
+
+volumes:
+  redis-data:
+networks:
+  intra-network:
+    name: custom_network
+    driver: bridge
